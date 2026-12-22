@@ -23,7 +23,7 @@ import (
 const (
 	Version       = "0.1.0"
 	dependency    = "github.com/B1gCheater/shellcode-lib-go"
-	pinnedVersion = "v0.0.0-20261120125014-0d177fbfd06d"
+	pinnedVersion = "v0.0.0-20261222105203-833fc0626d82"
 )
 
 // Report is the versioned machine interface. Nonapplicable fields are null;
@@ -82,6 +82,14 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		report.LibraryVersion = libraryVersion()
 		return emit(report, jsonMode, false, stdout, stderr)
 	}
+	// ELF payloads take the Linux generation path; PE payloads keep the
+	// donut-based one below.
+	if isELF(opts.Input) {
+		if opts.Check {
+			return checkELF(opts, &report, jsonMode, stdout, stderr)
+		}
+		return generateELF(opts, &report, jsonMode, stdout, stderr)
+	}
 	if opts.Check {
 		result, problem := (pecheck.Checker{}).Scan(opts.Input, opts.Arch, opts.WarningsAsErrors)
 		report.Input = stringPointer(result.Input)
@@ -103,6 +111,11 @@ func Run(args []string, stdout, stderr io.Writer) int {
 
 // generate inspects the input, builds the payload and writes it atomically.
 func generate(opts options.Options, report *Report, jsonMode bool, stdout, stderr io.Writer) int {
+	if opts.Daemon {
+		report.Error = &pecheck.Error{Code: "option_not_applicable", Exit: 1,
+			Message: "--daemon applies to ELF payloads only"}
+		return emit(*report, jsonMode, opts.Quiet, stdout, stderr)
+	}
 	result, problem := (pecheck.Checker{}).Scan(opts.Input, opts.Arch, opts.WarningsAsErrors)
 	applyScan(report, result)
 	report.Issues = result.Issues
@@ -287,10 +300,11 @@ func resolveOutput(opts options.Options, input string) (string, *pecheck.Error) 
 	return target, nil
 }
 
-// writeAtomic writes through a same-directory temporary file so a failure
-// never leaves a half-written payload behind or damages an existing one. The
-// final rename replaces an existing --force target non-atomically on Windows;
-// the content is complete by then, so no half-payload is ever observable.
+// writeAtomic writes through a same-directory temporary file and renames it
+// into place, so a failure never leaves a half-written payload behind or
+// damages an existing one. os.Rename replaces an existing target atomically on
+// both Windows (MoveFileEx with MOVEFILE_REPLACE_EXISTING) and POSIX, so
+// --force never exposes a missing or partial output.
 func writeAtomic(target string, pic []byte) *pecheck.Error {
 	tmp, err := os.CreateTemp(filepath.Dir(target), ".shellcode-generator-*.tmp")
 	if err != nil {
@@ -305,12 +319,6 @@ func writeAtomic(target string, pic []byte) *pecheck.Error {
 	if err := tmp.Close(); err != nil {
 		os.Remove(name)
 		return &pecheck.Error{Code: "output_write", Exit: 5, Message: "cannot write the temporary output file"}
-	}
-	if _, err := os.Stat(target); err == nil {
-		if err := os.Remove(target); err != nil {
-			os.Remove(name)
-			return &pecheck.Error{Code: "output_replace", Exit: 5, Message: "cannot replace the existing output file"}
-		}
 	}
 	if err := os.Rename(name, target); err != nil {
 		os.Remove(name)
@@ -332,6 +340,11 @@ func libraryVersion() string {
 			if dep.Path == dependency {
 				if dep.Replace != nil {
 					return dep.Version + " (replaced)"
+				}
+				if dep.Version == "(devel)" {
+					// A go.work workspace builds the sibling checkout, which
+					// carries no version of its own.
+					return pinnedVersion + " (workspace)"
 				}
 				return dep.Version
 			}

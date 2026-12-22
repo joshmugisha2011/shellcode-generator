@@ -84,7 +84,7 @@ func TestGeneration(t *testing.T) {
 	}
 	if r.Bypass == nil || *r.Bypass != "continue" || r.Entropy == nil || *r.Entropy != "none" ||
 		r.Headers == nil || *r.Headers != "overwrite" || r.Wide == nil || *r.Wide ||
-		r.Entry == nil || *r.Entry != "direct" || r.Exit == nil || *r.Exit != "thread" {
+		r.Entry == nil || *r.Entry != "thread" || r.Exit == nil || *r.Exit != "thread" {
 		t.Fatalf("unexpected runtime fields: %+v", r)
 	}
 	written, err := os.ReadFile(output)
@@ -250,7 +250,10 @@ func TestHelpAndVersion(t *testing.T) {
 		if code != 0 || errOut != "" || r.Status != mode || r.ProgramVersion != Version || r.RuntimeVerified {
 			t.Fatalf("%d %s %s", code, out, errOut)
 		}
-		if mode == "version" && (r.LibraryVersion != pinnedVersion || r.LibraryModule != dependency) {
+		if mode == "version" && (r.LibraryModule != dependency ||
+			(r.LibraryVersion != pinnedVersion &&
+				r.LibraryVersion != pinnedVersion+" (replaced)" &&
+				r.LibraryVersion != pinnedVersion+" (workspace)")) {
 			t.Fatalf("wrong dependency info: %+v", r)
 		}
 	}

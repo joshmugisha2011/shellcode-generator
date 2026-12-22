@@ -6,6 +6,12 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
+# A local replace directive (or workspace) must never leak into a release: the
+# published module has to resolve the library from its own go.mod require.
+if (Select-String -Path go.mod -Pattern '^\s*replace\s' -Quiet) {
+  throw "go.mod still contains a replace directive; move local overrides into go.work"
+}
+
 $out = Join-Path $PSScriptRoot "release"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $win = Join-Path $out "shellcode-generator-windows-amd64.exe"
@@ -21,6 +27,9 @@ $env:GOOS = "linux"; $env:GOARCH = "amd64"; $env:CGO_ENABLED = "0"
 go build -trimpath -ldflags "-s -w" -o $lin .
 
 Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED -ErrorAction SilentlyContinue
+
+# Convenience alias used by the local test scripts.
+Copy-Item $win (Join-Path $out "shellcode-generator.exe") -Force
 
 Write-Host ""
 Write-Host "release artifacts:"

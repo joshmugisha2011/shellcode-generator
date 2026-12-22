@@ -7,6 +7,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# A local replace directive must never leak into a release.
+if grep -Eq '^[[:space:]]*replace[[:space:]]' go.mod; then
+  echo "go.mod still contains a replace directive; move local overrides into go.work" >&2
+  exit 1
+fi
+
 OUT=release
 mkdir -p "$OUT"
 rm -f "$OUT/shellcode-generator-windows-amd64.exe" \

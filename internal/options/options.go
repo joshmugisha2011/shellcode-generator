@@ -25,6 +25,7 @@ type Options struct {
 	Entropy          string
 	Headers          string
 	Wide             bool
+	Daemon           bool
 	Force            bool
 	Check            bool
 	WarningsAsErrors bool
@@ -59,7 +60,7 @@ func canonical(name string) string {
 // Errors never include supplied module parameter text.
 func Parse(args []string) (Options, error) {
 	opts := Options{
-		Arch: "auto", Compress: "none", Entry: "direct", Exit: "thread",
+		Arch: "auto", Compress: "none", Entry: "thread", Exit: "thread",
 		Bypass: "continue", Entropy: "none", Headers: "overwrite",
 		Set: make(map[string]bool),
 	}
@@ -89,6 +90,7 @@ func Parse(args []string) (Options, error) {
 	addString(&opts.Entropy, "entropy", "e")
 	addString(&opts.Headers, "headers", "k")
 	addBool(&opts.Wide, "wide", "w")
+	addBool(&opts.Daemon, "daemon", "")
 	addBool(&opts.Force, "force", "")
 	addBool(&opts.Check, "check", "c")
 	addBool(&opts.WarningsAsErrors, "warnings-as-errors", "")
@@ -180,7 +182,7 @@ func validate(opts Options) error {
 		return errors.New("the library does not fully support Unicode parameters yet; --params accepts ASCII text only for now")
 	}
 	if opts.Check {
-		for _, name := range []string{"output", "force", "compress", "method", "params", "entry", "exit", "bypass", "entropy", "headers", "wide"} {
+		for _, name := range []string{"output", "force", "compress", "method", "params", "entry", "exit", "bypass", "entropy", "headers", "wide", "daemon"} {
 			if opts.Set[name] {
 				return fmt.Errorf("--check cannot be combined with an explicit --%s", name)
 			}
@@ -248,7 +250,7 @@ Usage:
   shellcode-generator.exe --version
 
 Input and output:
-  -i, --input <file>           input native PE file (required)
+  -i, --input <file>           input native PE or ELF file (required)
   -o, --output <file>          output path; default: <input name>.bin in the
                                current directory
   -a, --arch <arch>            auto | x86 | x64 | dual (default: auto)
@@ -259,7 +261,7 @@ Module parameters:
   -m, --method <export>        DLL export to call, case sensitive
   -p, --params <text>          EXE command line, or the DLL export's single
                                string argument
-      --entry <mode>           EXE entry: thread | direct (default: direct)
+      --entry <mode>           EXE entry: thread | direct (default: thread)
       --exit <mode>            after the module returns: thread | process
                                (default: thread; process terminates the host)
   -w, --wide                   pass params to the DLL export as UTF-16
@@ -276,6 +278,8 @@ Runtime behaviour:
                                        instance encryption
   -k, --headers <mode>         mapped PE headers: overwrite | keep
                                (default: overwrite)
+      --daemon                 ELF only: double fork so the payload runs
+                               detached and the caller returns immediately
 
 Inspection and reporting:
   -c, --check                  inspect only; no output file is written
@@ -297,13 +301,15 @@ Examples:
   shellcode-generator.exe -i demo.exe --bypass none --headers keep --json
 
 Notes:
-  Only native EXE / DLL images are supported; .NET assemblies, scripts and
-  URLs are not. auto picks the architecture from the PE content; dual does
-  not convert the module's bitness. Known blocking issues refuse generation;
-  no blockers do not guarantee runtime compatibility. Over-long parameters
-  are rejected, never silently truncated; ASCII text only for now. The
-  generator only writes files; it never loads or executes its output.
-  --check cannot be combined with generation options, even at their default
-  values. --json and --quiet are mutually exclusive. Positional arguments
-  are not accepted.
+  Input is a native Windows EXE / DLL or, for Linux, a static PIE x86 / x86-64
+  ELF executable. .NET assemblies, scripts and URLs are not supported. For ELF
+  payloads only --arch, --compress (none | aplib), --daemon, --output, --force
+  and the report options apply; the PE-only options are refused when supplied.
+  auto picks the architecture from the image; dual does not convert the
+  module's bitness. Known blocking issues refuse generation; no blockers do
+  not guarantee runtime compatibility. Over-long parameters are rejected, never
+  silently truncated; ASCII text only for now. The generator only writes files;
+  it never loads or executes its output. --check cannot be combined with
+  generation options, even at their default values. --json and --quiet are
+  mutually exclusive. Positional arguments are not accepted.
 `

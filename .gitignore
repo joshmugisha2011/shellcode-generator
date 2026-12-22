@@ -6,3 +6,6 @@
 /shellcode-generator-linux
 *.test
 coverage.out
+/build/
+go.work
+go.work.sum
