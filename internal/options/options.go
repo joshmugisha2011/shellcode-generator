@@ -241,13 +241,14 @@ func RequestedJSON(args []string) bool {
 
 // Help describes the implemented interface.
 const Help = `shellcode-generator
-Convert a native Windows EXE / DLL into position independent binary shellcode.
+Convert a native Windows EXE / DLL or a Linux static PIE ELF executable into
+position independent binary shellcode.
 
 Usage:
-  shellcode-generator.exe --input <file> [options]
-  shellcode-generator.exe --input <file> --check [report options]
-  shellcode-generator.exe --help
-  shellcode-generator.exe --version
+  shellcode-generator --input <file> [options]
+  shellcode-generator --input <file> --check [report options]
+  shellcode-generator --help
+  shellcode-generator --version
 
 Input and output:
   -i, --input <file>           input native PE or ELF file (required)
@@ -293,22 +294,25 @@ Other:
   -v, --version                show program and library versions and exit
 
 Examples:
-  shellcode-generator.exe -i demo.exe
-  shellcode-generator.exe -i demo.exe -o output\demo.bin --force
-  shellcode-generator.exe -i demo.exe --check
-  shellcode-generator.exe -i demo.dll --method Start --params "mode=test" -w
-  shellcode-generator.exe -i demo.exe --compress lznt1 --entropy full
-  shellcode-generator.exe -i demo.exe --bypass none --headers keep --json
+  shellcode-generator -i demo.exe
+  shellcode-generator -i demo.exe -o out/demo.bin --force
+  shellcode-generator -i demo.exe --check
+  shellcode-generator -i demo.dll --method Start --params "mode=test" -w
+  shellcode-generator -i demo.exe --compress lznt1 --entropy full
+  shellcode-generator -i demo.exe --bypass none --headers keep --json
+  shellcode-generator -i demo.elf --compress aplib
 
 Notes:
-  Input is a native Windows EXE / DLL or, for Linux, a static PIE x86 / x86-64
-  ELF executable. .NET assemblies, scripts and URLs are not supported. For ELF
-  payloads only --arch, --compress (none | aplib), --daemon, --output, --force
-  and the report options apply; the PE-only options are refused when supplied.
-  auto picks the architecture from the image; dual does not convert the
-  module's bitness. Known blocking issues refuse generation; no blockers do
-  not guarantee runtime compatibility. Over-long parameters are rejected, never
-  silently truncated; ASCII text only for now. The generator only writes files;
+  The generator runs on Windows and Linux. Input is a native Windows EXE / DLL
+  or, for Linux, a static PIE x86 / x86-64 ELF executable; generated code
+  targets the input's platform and cannot run on a different host OS. .NET
+  assemblies, scripts and URLs are not supported. For ELF payloads only --arch,
+  --compress (none | aplib), --daemon, --output, --force and the report options
+  apply; the PE-only options are refused when supplied. auto picks the
+  architecture from the image; dual does not convert the module's bitness.
+  Known blocking issues refuse generation; no blockers do not guarantee runtime
+  compatibility. Over-long parameters are rejected, never silently truncated;
+  ASCII text only for now. The generator only writes files;
   it never loads or executes its output. --check cannot be combined with
   generation options, even at their default values. --json and --quiet are
   mutually exclusive. Positional arguments are not accepted.

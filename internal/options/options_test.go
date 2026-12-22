@@ -172,9 +172,18 @@ func TestRequestedJSON(t *testing.T) {
 }
 
 func TestHelpDescribesImplementedScope(t *testing.T) {
-	for _, text := range []string{"shellcode-generator.exe", "Convert a native Windows EXE / DLL into position independent binary shellcode", "--bypass", "--entropy", "--headers", "--wide", "--compress", "--check", "ASCII", "never loads or executes its output"} {
+	for _, text := range []string{
+		"shellcode-generator --input <file> [options]",
+		"Convert a native Windows EXE / DLL or a Linux static PIE ELF executable into",
+		"The generator runs on Windows and Linux.",
+		"--bypass", "--entropy", "--headers", "--wide", "--compress", "--check",
+		"--daemon", "ASCII", "never loads or executes its output",
+	} {
 		if !strings.Contains(Help, text) {
 			t.Errorf("help missing %q", text)
 		}
+	}
+	if strings.Contains(Help, "shellcode-generator.exe") {
+		t.Error("help still hardcodes the Windows shellcode-generator.exe name")
 	}
 }
