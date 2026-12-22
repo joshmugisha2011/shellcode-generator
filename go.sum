@@ -1,2 +1,4 @@
 github.com/B1gCheater/shellcode-lib-go v0.0.0-20261222105203-833fc0626d82 h1:9u+FhQo8OyAO47cswlGaKtGexPnaMNCYouuv36REdQE=
 github.com/B1gCheater/shellcode-lib-go v0.0.0-20261222105203-833fc0626d82/go.mod h1:vBFkzksmLaujsLzt0WcEr3Oc5n6VSimTySr6MxDwkMk=
+github.com/B1gCheater/shellcode-lib-go v0.0.0-20261222134228-206b88df4ed5 h1:1wsuj6jDdXg7sT0Pwhgu81mlyoOYQ2eKcjMKDvNxFMI=
+github.com/B1gCheater/shellcode-lib-go v0.0.0-20261222134228-206b88df4ed5/go.mod h1:vBFkzksmLaujsLzt0WcEr3Oc5n6VSimTySr6MxDwkMk=

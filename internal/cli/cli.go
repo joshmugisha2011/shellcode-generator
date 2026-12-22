@@ -23,7 +23,7 @@ import (
 const (
 	Version       = "0.1.0"
 	dependency    = "github.com/B1gCheater/shellcode-lib-go"
-	pinnedVersion = "v0.0.0-20261222105203-833fc0626d82"
+	pinnedVersion = "v0.0.0-20261222134228-206b88df4ed5"
 )
 
 // Report is the versioned machine interface. Nonapplicable fields are null;
